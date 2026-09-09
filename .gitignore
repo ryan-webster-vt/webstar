@@ -1,4 +1,7 @@
 __pycache__
 logs/
+.venv
 .env
+webstar_analytics.egg-info/
+opencode.json
 

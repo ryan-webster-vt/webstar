@@ -1,26 +1,31 @@
-import pandas as pd
-import pymc as pm
-import arviz as az
-import numpy as np
+import io
+import json
+import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
-import json
-import boto3
-import io
-import os
 
-import sys
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+import arviz as az
+import boto3
+import numpy as np
+import pandas as pd
+import pymc as pm
+
+try:
+    from runtime_utils import resolve_repo_path
+except ModuleNotFoundError:
+    from scripts.runtime_utils import resolve_repo_path
+
 from utils.clean_names import normalize_team_name
 
 def main():
     # Load full season data from S3
+    bucket = os.getenv("WEBSTAR_S3_BUCKET", "webstar-bucket")
     s3 = boto3.client('s3')
-    obj = s3.get_object(Bucket='webstar-bucket', Key='master_df.csv')
+    obj = s3.get_object(Bucket=bucket, Key='master_df.csv')
     df = pd.read_csv(io.BytesIO(obj['Body'].read()))
 
     # Load canonical team list from JSON
-    with open('../data/ncaa_teams.json', 'r') as f:
+    with open(resolve_repo_path('data', 'ncaa_teams.json'), 'r') as f:
         team_list = json.load(f)
 
     df['team'] = df['team'].apply(normalize_team_name)
@@ -134,17 +139,19 @@ def main():
     rankings[['Total', 'AdjOffEff', 'AdjDefEff']] = (rankings[['Total', 'AdjOffEff', 'AdjDefEff']] * 100).round(2)
 
     # Concat to current rankings
-    obj = s3.get_object(Bucket='webstar-bucket', Key='current_rankings.csv')
+    obj = s3.get_object(Bucket=bucket, Key='current_rankings.csv')
     current_rankings = pd.read_csv(io.BytesIO(obj['Body'].read()))
     final_rankings = pd.concat([current_rankings, rankings], ignore_index = True)
+    final_rankings['Date'] = pd.to_datetime(final_rankings['Date'], format='mixed').dt.date
+    final_rankings = final_rankings.drop_duplicates(subset=['Team', 'Date'], keep='last')
 
     # Save data onto S3
     csv_buffer = io.StringIO()
     final_rankings.to_csv(csv_buffer, index=False)
     s3.put_object(
-        Bucket = 'webstar-bucket',
-        Key = 'current_rankings.csv',
-        Body = csv_buffer.getvalue()
+        Bucket=bucket,
+        Key='current_rankings.csv',
+        Body=csv_buffer.getvalue()
     )
 
 if __name__ == "__main__":

@@ -239,6 +239,7 @@
       const idxSpread  = col('home_team_spread_display');
       const idxHomeWP  = col('home_team_wp');
       const idxAwayWP  = col('away_team_wp');
+      const idxDate    = col('date');
 
       thead.innerHTML = '';
       ['Game', 'Time (ET)', 'TV', 'WebStar Spread', 'Away WP%', 'Home WP%'].forEach((label, i) => {
@@ -250,13 +251,18 @@
 
       tbody.innerHTML = '';
 
-      if (dataRows.length === 0) {
+      const todayInEasternTime = easternDateKey(new Date());
+      const todaysGameRows = idxDate === -1
+        ? []
+        : dataRows.filter(row => dateValueToEasternDateKey(row[idxDate]) === todayInEasternTime);
+
+      if (todaysGameRows.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6">No games today.</td></tr>';
         return;
       }
 
       // Build row data objects so we can sort and re-render
-      const gameRows = dataRows.map(row => {
+      const gameRows = todaysGameRows.map(row => {
         const homeTeam  = row[idxHome]   || '—';
         const awayTeam  = row[idxAway]   || '—';
         const isNeutral = (row[idxNeutral] || '').toLowerCase() === 'true' || row[idxNeutral] === '1';
@@ -417,6 +423,26 @@
   }
 
   // ── Utilities ───────────────────────────────────────────────────────────────
+  function easternDateKey(date) {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/New_York',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(date);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
+  }
+
+  function dateValueToEasternDateKey(value) {
+    const dateValue = (value || '').trim();
+    const calendarDate = dateValue.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (calendarDate) return `${calendarDate[1]}-${calendarDate[2]}-${calendarDate[3]}`;
+
+    const parsedDate = new Date(dateValue);
+    return isNaN(parsedDate) ? '' : easternDateKey(parsedDate);
+  }
+
   function normalizeDate(d) {
     const date = new Date(d);
     if (isNaN(date)) return '';

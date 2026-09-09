@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "webstar-analytics"
+version = "0.1.0"
+description = "Daily NCAA men's college basketball rankings and game predictions."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+    { name = "Ryan Webster" },
+]
+dependencies = [
+    "arviz",
+    "boto3",
+    "cbbpy @ git+https://github.com/dcstats/CBBpy.git@2.2.0",
+    "numpy",
+    "pandas",
+    "pymc",
+    "python-dotenv",
+    "scipy",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["scripts*", "utils*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
