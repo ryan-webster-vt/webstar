@@ -17,6 +17,7 @@ except ModuleNotFoundError:
 
 from utils.clean_names import normalize_team_name
 
+
 def main():
     # Load full season data from S3
     bucket = os.getenv("WEBSTAR_S3_BUCKET", "webstar-bucket")

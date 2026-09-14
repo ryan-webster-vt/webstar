@@ -4,7 +4,8 @@ param(
     [string]$Region = $(if ($env:AWS_REGION) { $env:AWS_REGION } else { "us-east-1" }),
     [string]$Profile = $env:AWS_PROFILE,
     [string]$Tag = "",
-    [switch]$PushLatest
+    [switch]$PushLatest,
+    [switch]$PassThru
 )
 
 $ErrorActionPreference = "Stop"
@@ -52,19 +53,24 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Logging Docker into $registry"
-& aws @awsArgs ecr get-login-password --region $Region | docker login --username AWS --password-stdin $registry
+$password = & aws @awsArgs ecr get-login-password --region $Region
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not retrieve the ECR login password."
+}
+$password | docker login --username AWS --password-stdin $registry | Out-Host
+$password = $null
 if ($LASTEXITCODE -ne 0) {
     throw "Docker login to ECR failed."
 }
 
 Write-Host "Building $versionedImage for linux/amd64"
-docker build --platform linux/amd64 --tag $versionedImage .
+docker build --platform linux/amd64 --tag $versionedImage . | Out-Host
 if ($LASTEXITCODE -ne 0) {
     throw "Docker build failed."
 }
 
 Write-Host "Pushing $versionedImage"
-docker push $versionedImage
+docker push $versionedImage | Out-Host
 if ($LASTEXITCODE -ne 0) {
     throw "Docker push failed."
 }
@@ -72,11 +78,17 @@ if ($LASTEXITCODE -ne 0) {
 if ($PushLatest) {
     $latestImage = "$image`:latest"
     Write-Host "Tagging and pushing $latestImage"
-    docker tag $versionedImage $latestImage
-    docker push $latestImage
+    docker tag $versionedImage $latestImage | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        throw "Tagging the latest image failed."
+    }
+    docker push $latestImage | Out-Host
     if ($LASTEXITCODE -ne 0) {
         throw "Pushing the latest tag failed."
     }
 }
 
 Write-Host "Uploaded image: $versionedImage"
+if ($PassThru) {
+    $versionedImage
+}

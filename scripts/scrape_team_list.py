@@ -1,5 +1,6 @@
-import cbbpy.mens_scraper as s
 import json
+
+import cbbpy.mens_scraper as s
 
 conferences = [
     'American Athletic Conference', 'Atlantic 10 Conference', 'ASUN Conference', 'Big East Conference',

@@ -2,23 +2,23 @@ import logging
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import boto3
 from dotenv import load_dotenv
 
 try:
+    from archive_game_results import main as main_archive_game_results
+    from execute_mcmc import main as main_execute_mcmc
     from runtime_utils import resolve_repo_path
     from scrape_data_v2 import main as main_scrape_data
     from scrape_todays_games import main as main_scrape_todays_games
-    from execute_mcmc import main as main_execute_mcmc
-    from archive_game_results import main as main_archive_game_results
 except ModuleNotFoundError:
+    from scripts.archive_game_results import main as main_archive_game_results
+    from scripts.execute_mcmc import main as main_execute_mcmc
     from scripts.runtime_utils import resolve_repo_path
     from scripts.scrape_data_v2 import main as main_scrape_data
     from scripts.scrape_todays_games import main as main_scrape_todays_games
-    from scripts.execute_mcmc import main as main_execute_mcmc
-    from scripts.archive_game_results import main as main_archive_game_results
 
 def setup_logging():
     log_path = resolve_repo_path("logs", "pipeline.log")
@@ -80,7 +80,7 @@ def main():
                 DistributionId=distribution_id,
                 InvalidationBatch={
                     "Paths": {"Quantity": 1, "Items": ["/*"]},
-                    "CallerReference": f"pipeline-{datetime.now(timezone.utc).isoformat()}",
+                    "CallerReference": f"pipeline-{datetime.now(UTC).isoformat()}",
                 },
             )
             logger.info("CloudFront invalidation requested")

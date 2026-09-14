@@ -8,6 +8,7 @@ import boto3
 import cbbpy.mens_scraper as s
 import pandas as pd
 
+
 def retrieve_game(game_id: int):
     """
     Returns boxscore_df and info_df for a single game.
@@ -66,7 +67,6 @@ def build_matchup_table(boxscores, info_list):
     """
     Combine boxscore and info_df to create matchup table with home/away/neutral.
     """
-    # 
     boxscores = boxscores[boxscores['player'] == 'TEAM']
     cols = ['game_id', 'team', 'pts', 'fga', 'fta', 'oreb', 'to']
     boxscores = boxscores[cols]

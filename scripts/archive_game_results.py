@@ -5,7 +5,6 @@ import boto3
 import cbbpy.mens_scraper as s
 import pandas as pd
 
-
 s3 = None
 
 
@@ -21,7 +20,7 @@ def main():
     yesterdays_games = pd.read_csv(io.BytesIO(obj['Body'].read()))
 
     if len(yesterdays_games) == 0:
-        print(f"No games to archive. Aborting...")
+        print("No games to archive. Aborting...")
         return
 
     # Retrieve results of yesterday's games

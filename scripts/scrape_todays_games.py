@@ -23,7 +23,7 @@ def get_bucket_name():
     return os.getenv("WEBSTAR_S3_BUCKET", "webstar-bucket")
 
 
-def save_schedule(schedule):
+def save_schedule(schedule) -> None:
     csv_buffer = io.StringIO()
     schedule.to_csv(csv_buffer, index=False)
     s3.put_object(
@@ -32,7 +32,7 @@ def save_schedule(schedule):
         Body=csv_buffer.getvalue(),
     )
 
-def home_team_spread(home, away, neutral):
+def home_team_spread(home, away, neutral) -> float:
     spread = (home - away) * 0.679
     spread += (~neutral) * 2.9
     return spread
