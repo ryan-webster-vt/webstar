@@ -23,6 +23,6 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
 
 RUN mkdir -p /app/logs
 
-# Run from scripts/ because the existing pipeline uses ../data and ../logs.
+# Run the daily entry point from scripts/; WEBSTAR_ROOT resolves data and logs.
 WORKDIR /app/scripts
 CMD ["python", "daily_pipeline.py"]

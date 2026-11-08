@@ -5,3 +5,8 @@ logs/
 webstar_analytics.egg-info/
 opencode.json
 
+# Generated development caches
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.py[cod]

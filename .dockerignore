@@ -9,3 +9,7 @@ webstar_analytics.egg-info
 .env
 .dockerignore
 Dockerfile
+.pytest_cache
+.ruff_cache
+.ipynb_checkpoints
+opencode.json

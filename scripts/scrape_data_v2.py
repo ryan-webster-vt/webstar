@@ -109,7 +109,9 @@ def main():
     # Open data to concat to from S3
     bucket = os.getenv("WEBSTAR_S3_BUCKET", "webstar-bucket")
     s3 = boto3.client('s3')
-    obj = s3.get_object(Bucket=bucket, Key='master_df.csv')
+
+    year = 2027
+    obj = s3.get_object(Bucket=bucket, Key=f'master_df_{year}.csv')
     prev_master_df = pd.read_csv(io.BytesIO(obj['Body'].read()))
 
     # Scrape/clean data
@@ -135,7 +137,7 @@ def main():
     master_df.to_csv(csv_buffer, index=False)
     s3.put_object(
         Bucket=bucket,
-        Key='master_df.csv',
+        Key=f'master_df_{year}.csv',
         Body=csv_buffer.getvalue()
     )
 
