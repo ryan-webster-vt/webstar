@@ -1,0 +1,56 @@
+.performance-page { max-width: 1280px; padding-top: 12px; padding-bottom: 48px; }
+.performance-page { --accent: #245fc4; --panel: #f7f9fc; }
+html.dark .performance-page { --accent: #8ab4ff; --panel: #1a1d23; }
+.performance-heading, .results-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.eyebrow { color: var(--accent); font-size: .72rem; letter-spacing: .12em; font-weight: 700; }
+.performance-heading h2 { font-size: clamp(1.5rem, 3.5vw, 2.1rem); margin: 8px 0; letter-spacing: -.035em; }
+.muted, #status { color: var(--muted); font-size: .88rem; line-height: 1.6; }
+.performance-page button, .performance-page input, .performance-page select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; font: inherit; min-height: 44px; box-sizing: border-box; }
+.performance-page button { cursor: pointer; }
+.performance-page button:hover:not(:disabled) { background: var(--th-bg); }
+.performance-page button:disabled { opacity: .5; cursor: default; }
+.performance-filters { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1.4fr auto; gap: 12px; align-items: end; margin: 24px 0; }
+.performance-page label { display: grid; gap: 7px; font-size: .8rem; color: var(--muted); }
+.performance-page input, .performance-page select { width: 100%; min-width: 0; font-size: .88rem; }
+.metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
+.metric, .performance-panel { border: 1px solid var(--border); border-radius: 10px; padding: 22px; }
+.metric { background: var(--panel); }
+.metric h3 { font-size: .8rem; font-weight: 500; color: var(--muted); margin: 0; }
+.metric strong { display: block; font-size: 2rem; margin: 12px 0 6px; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.metric p { font-size: .75rem; color: var(--muted); margin: 0; line-height: 1.5; }
+.chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.performance-panel { margin-bottom: 20px; min-width: 0; }
+.performance-panel h3 { margin: 0 0 5px; font-size: 1rem; }
+.performance-panel .muted { margin: 0 0 18px; }
+.performance-panel th { cursor: default; text-align: right; }
+.performance-panel th:first-child, .performance-panel td:first-child, #results td:nth-child(2) { text-align: left; }
+.performance-panel table { font-size: .8rem; font-variant-numeric: tabular-nums; }
+.performance-panel .table-scroll { max-height: 520px; }
+.trend-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.trend-chart text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+.trend-chart .grid { stroke: var(--border); stroke-width: .6; }
+.trend-chart .trend { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.trend-chart circle { fill: var(--accent); }
+.performance-page { --cumulative: #ad4e00; }
+html.dark .performance-page { --cumulative: #ffbd78; }
+.trend-chart .trend.cumulative { stroke: var(--cumulative); stroke-dasharray: 7 4; }
+.trend-chart circle.cumulative { fill: var(--cumulative); }
+.trend-chart circle:focus { outline: 2px solid var(--text); }
+.trend-chart .zero-line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart-legend { display: flex; gap: 20px; color: var(--muted); font-size: .8rem; }
+.chart-legend span::before { content: ''; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--accent); }
+.chart-legend .legend-cumulative::before { border-top: 3px dashed var(--cumulative); }
+.chart-empty { min-height: 160px; display: grid; place-items: center; color: var(--muted); }
+.pagination { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 16px; font-size: .8rem; }
+.performance-panel summary { cursor: pointer; font-weight: 600; }
+.performance-panel details, details.performance-panel p { color: var(--muted); font-size: .88rem; line-height: 1.7; }
+@media (max-width: 1000px) { .performance-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 650px) {
+  .performance-heading, .results-heading { align-items: stretch; flex-direction: column; gap: 8px; }
+  .performance-filters, .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart-grid { grid-template-columns: 1fr; gap: 0; }
+  .metric, .performance-panel { padding: 16px; }
+  .metric strong { font-size: 1.7rem; }
+  .performance-page nav { gap: 12px; }
+  .pagination { justify-content: space-between; gap: 8px; }
+}

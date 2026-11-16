@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/app/">
+  <title>Model Performance | WebStar Analytics</title>
+  <script>
+    (function () {
+      let stored = null;
+      try { stored = localStorage.getItem('theme'); } catch (e) {}
+      if (stored === 'dark' || (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="performance.css?v=20261115-ats">
+  <link rel="icon" type="image/png" href="/website-assets/favicon-32x32.png">
+</head>
+<body>
+<header class="site-header">
+  <h1>WebStar Analytics</h1>
+  <nav aria-label="Main navigation">
+    <a href="index.html">Rankings</a>
+    <a href="games.html?v=20261110-performance">Today's Games</a>
+    <a href="performance.html" aria-current="page">Performance</a>
+  </nav>
+  <button id="theme-toggle" type="button"></button>
+</header>
+<main class="performance-page">
+  <div class="performance-heading"><div><p class="eyebrow">NCAA MEN'S BASKETBALL · MODEL EVALUATION</p>
+    <h2>How well does the model predict?</h2>
+    <p class="muted">Pregame forecasts measured against final scores.</p></div>
+    <button id="refresh" type="button">Refresh data</button>
+  </div>
+  <p id="status" role="status" aria-live="polite">Loading archived predictions…</p>
+  <p class="muted">Evaluating a model fix? Set From to the first date with corrected pregame predictions.</p>
+  <form id="filters" class="performance-filters">
+    <label>Season<select id="season" disabled></select></label>
+    <label>From<input type="date" id="from" disabled></label>
+    <label>Through<input type="date" id="through" disabled></label>
+    <label>Venue<select id="venue" disabled><option value="all">All games</option><option value="home">Home court</option><option value="neutral">Neutral court</option></select></label>
+    <label>Team<input type="search" id="team" placeholder="Find a team…" disabled></label>
+    <button type="button" id="reset" disabled>Reset filters</button>
+  </form>
+  <section id="metrics" class="metric-grid" aria-label="Performance summary"></section>
+  <section class="performance-panel" aria-labelledby="benchmark-title">
+    <p class="eyebrow">MODEL VS. MARKET</p>
+    <h3 id="benchmark-title">Closing spread benchmark</h3>
+    <p class="muted">CBBpy / ESPN postgame spreads. The library does not identify the sportsbook or verify the closing timestamp; these lines are not verified FanDuel quotes.</p>
+    <p id="benchmark-coverage" role="status" class="muted"></p>
+    <div id="benchmark-metrics" class="metric-grid" aria-label="Closing spread comparison"></div>
+    <h3>ATS performance over time</h3>
+    <p class="muted">Flat 1-unit stake per model side at assumed −110 odds: win +0.9091 units, loss −1 unit, push 0. Passes and missing lines have no stake. Cumulative totals reset at the start of the filtered date range.</p>
+    <div id="ats-metrics" class="metric-grid" aria-label="ATS units and returns"></div>
+    <div class="chart-grid">
+      <section aria-labelledby="ats-rate-title"><h3 id="ats-rate-title">ATS win rate</h3>
+        <p class="muted">Daily and cumulative wins / (wins + losses). Days without graded picks have no daily rate.</p>
+        <p class="chart-legend"><span class="legend-daily">Daily</span><span class="legend-cumulative">Cumulative</span></p>
+        <div id="ats-rate-chart"></div>
+      </section>
+      <section aria-labelledby="ats-units-title"><h3 id="ats-units-title">Net units at −110</h3>
+        <p class="muted">Daily profit or loss and cumulative profit or loss for the selected range.</p>
+        <p class="chart-legend"><span class="legend-daily">Daily</span><span class="legend-cumulative">Cumulative</span></p>
+        <div id="ats-units-chart"></div>
+      </section>
+    </div>
+    <h3>Results by model–market disagreement</h3>
+    <p class="muted">The model's implied side is home when it predicts a larger home margin than the closing line, and away when it predicts a smaller one. Equal lines are passes.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Results by spread disagreement">
+      <table id="edge-buckets"><thead><tr><th scope="col">Absolute line difference</th><th scope="col">Matched games</th><th scope="col">ATS W–L–P</th><th scope="col">Passes</th><th scope="col">ATS win rate</th><th scope="col">Model MAE</th><th scope="col">Market MAE</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+  <div class="chart-grid">
+    <section class="performance-panel"><h3>Winner accuracy by day</h3><p class="muted">Share of directional picks that won.</p><div id="accuracy-chart"></div></section>
+    <section class="performance-panel"><h3>Margin error by day</h3><p class="muted">Mean absolute error in points · lower is better.</p><div id="error-chart"></div></section>
+  </div>
+  <section class="performance-panel"><h3>Are win probabilities calibrated?</h3>
+    <p class="muted">Home win probabilities grouped in 10-point bands (lower bound included, upper excluded, except 100%). Predicted and observed rates should be close.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Probability calibration">
+      <table id="calibration"><thead><tr><th scope="col">Home win probability</th><th scope="col">Games</th><th scope="col">Mean prediction</th><th scope="col">Observed home wins</th><th scope="col">Gap (percentage points)</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+  <section class="performance-panel"><div class="results-heading"><div><h3>Prediction audit</h3><p id="result-count" class="muted">Final scores and the predictions made before tipoff.</p></div>
+    <label>Sort by <select id="sort"><option value="newest">Newest first</option><option value="error">Largest margin error</option><option value="confidence">Highest confidence</option></select></label></div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Archived predictions">
+      <table id="results"><thead><tr><th scope="col">Date</th><th scope="col">Away at home</th><th scope="col">Final (away–home)</th><th scope="col">Model home spread</th><th scope="col">Closing home spread</th><th scope="col">Model edge (home)</th><th scope="col">Home win probability</th><th scope="col">Model absolute error</th><th scope="col">Market absolute error</th><th scope="col">Winner pick</th><th scope="col">Model side ATS</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="pagination"><button id="previous" type="button" disabled>Previous</button><span id="page-label"></span><button id="next" type="button" disabled>Next</button></div>
+  </section>
+  <details class="performance-panel"><summary>How to read these metrics</summary>
+    <p>Only archived games with final, non-tied scores, valid spreads, win probabilities, and dates are evaluated. Duplicate game IDs on the same date count once. Filters apply to every metric, chart, and table.</p>
+    <p>Winner accuracy uses the team assigned more than 50% win probability. Exactly 50% predictions have no directional pick and are excluded from accuracy only. Brier score is the mean squared error of the home win probability on a 0–1 scale; lower is better. A constant 50% forecast scores 0.250.</p>
+    <p>Predicted home margin is the negative of the archived home spread. Margin error is actual home margin minus predicted home margin. MAE averages absolute error; RMSE gives large misses more weight. Positive bias means the model underestimated home margins.</p>
+    <p>Closing-spread comparisons use only games with a saved CBBpy / ESPN home spread, and compare model and market error on exactly the same games. Positive MAE improvement means the model has lower error. A negative spread favors the home team. Model edge equals predicted home margin plus closing home spread; positive favors home, negative favors away.</p>
+    <p>The against-the-spread (ATS) record grades that implied side against the archived closing-spread benchmark and final score. Pushes and equal-line passes are excluded from the ATS win-rate denominator and shown separately. Cumulative win rate uses all wins and losses in the filtered range through each date, rather than averaging daily percentages. Net units assume a 1-unit risk per pick at −110: each win earns 100/110 units, each loss costs 1 unit, and pushes earn 0. Return on stake divides net units by stakes on wins, losses, and pushes. Passes and missing closing lines are excluded. Dates shown are archived game dates; dates with no ATS picks contribute 0 units. These are hypothetical returns at assumed odds, not a record of placed bets or closing-line value. The line-difference buckets include their lower bound and exclude their upper bound. The library does not expose the sportsbook or a timestamp, so FanDuel attribution and exact closing status cannot be verified.</p>
+    <p>Seasons run July through June and are labeled by their ending year. Coverage reflects the archive, which may contain only part of a season. Historical predictions may come from different model revisions; the archive does not track model version.</p>
+  </details>
+</main>
+<script src="theme.js"></script>
+<script src="performance-metrics.js?v=20261115-ats"></script>
+<script src="performance.js?v=20261115-ats"></script>
+</body>
+</html>
