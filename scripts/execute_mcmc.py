@@ -11,8 +11,10 @@ import pandas as pd
 import pymc as pm
 
 try:
+    from rankings_output import build_rankings
     from runtime_utils import resolve_repo_path
 except ModuleNotFoundError:
+    from scripts.rankings_output import build_rankings
     from scripts.runtime_utils import resolve_repo_path
 
 from utils.clean_names import normalize_team_name
@@ -73,7 +75,7 @@ def main():
     if not np.isfinite(preseason_eff.to_numpy()).all() or (preseason_eff <= 0).any().any():
         raise ValueError('Preseason efficiencies must be finite, positive numbers.')
 
-    missing_teams = sorted((set(teams) | set(opponents)) - set(preseason.index))
+    missing_teams = sorted(set(team_list) - set(preseason.index))
     if missing_teams:
         raise ValueError(f'Missing preseason priors for teams: {missing_teams}')
 
@@ -153,22 +155,13 @@ def main():
         'AdjDefEff': list(adj_def_eff.values())
     })
 
-    rankings = off_df.merge(def_df, on="Team", how="left")
-    rankings = rankings.merge(records, left_on='Team', right_on='team')
-
-    # Add Rank
-    rankings['Total'] = rankings['AdjOffEff'] - rankings['AdjDefEff']
-    rankings = rankings.sort_values('Total', ascending=False)
-    rankings['Rank'] = range(1, len(rankings) + 1)
-
-    # Add Date
     eastern = ZoneInfo("America/New_York")
-    rankings['Date'] = datetime.now(tz=eastern).date()
+    rankings = build_rankings(
+        off_df, def_df, records, preseason_eff, team_list,
+        datetime.now(tz=eastern).date(),
+    )
 
     print(rankings)
-
-    rankings = rankings[['Rank', 'Team', 'Total', 'W', 'L', 'AdjOffEff', 'AdjDefEff', 'Date']]
-    rankings[['Total', 'AdjOffEff', 'AdjDefEff']] = (rankings[['Total', 'AdjOffEff', 'AdjDefEff']] * 100).round(2)
 
     # Concat to current rankings
     obj = s3.get_object(Bucket=bucket, Key='current_rankings.csv')
