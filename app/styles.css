@@ -103,18 +103,14 @@
     #theme-toggle { position: absolute; top: 16px; right: 16px; }
     main { box-sizing: border-box; width: 100%; margin: 0 auto; padding: 0 16px 32px; }
     .rankings-page { max-width: 880px; }
-    .games-page { max-width: 1120px; }
-    #last-updated, .games-page h2, .games-note { text-align: center; }
-    #last-updated { margin: 0 0 20px; }
-    .games-page h2 { margin: 0 0 20px; font-size: 1.25rem; }
+    #last-updated { margin: 0 0 20px; text-align: center; }
     table { width: 100%; font-size: 0.9rem; }
     th, td { padding: 10px 12px; white-space: nowrap; }
     th { font-weight: 600; }
     td { text-align: right; }
-    #csvTable td:nth-child(3), #gamesTable td:first-child, #gamesTable td:nth-child(3) { text-align: left; }
-    .games-note { font-style: italic; font-size: 0.85rem; color: var(--muted); }
+    #csvTable td:nth-child(3) { text-align: left; }
     :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-    .mobile-table-hint, .mobile-games-sort { display: none; }
+    .mobile-table-hint { display: none; }
     @media (max-width: 600px) {
       .site-header { display: flex; flex-direction: column; align-items: center; padding: 24px 12px 20px; }
       .site-header h1 { font-size: clamp(1.4rem, 7vw, 1.9rem); }
@@ -128,16 +124,4 @@
       .table-scroll { -webkit-overflow-scrolling: touch; }
       #csvTable td:nth-child(3), #csvTable th:nth-child(3) { position: sticky; left: 0; background: var(--bg); }
       #csvTable th:nth-child(3) { background: var(--th-bg); z-index: 2; }
-      .mobile-games-sort { display: grid; gap: 8px; margin-bottom: 16px; font-size: 0.9rem; }
-      #games-sort { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px; font: inherit; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }
-      .games-page .table-scroll { max-height: none; overflow: visible; }
-      #gamesTable { display: block; border: 0; }
-      #gamesTable thead { display: none; }
-      #gamesBody { display: grid; gap: 16px; }
-      #gamesBody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-      #gamesBody td { border: 0; padding: 12px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
-      #gamesBody td::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 0.75rem; font-weight: normal; color: var(--muted); }
-      #gamesBody td:first-child, #gamesBody td:nth-child(4) { grid-column: 1 / -1; }
-      #gamesBody td:first-child { background: var(--th-bg); font-weight: 600; }
-      #gamesBody td[colspan]::before { content: none; }
     }

@@ -1,5 +1,5 @@
   // ── Rankings table ──────────────────────────────────────────────────────────
-  const csvUrl = 'https://www.webstaranalytics.com/current_rankings.csv';
+  const csvUrl = '/current_rankings.csv';
   let yesterdayData = {};
 
   function showRankingsError() {

@@ -1,240 +1,197 @@
-  // ── Today's Games table ─────────────────────────────────────────────────────
-  const gamesUrl = 'https://www.webstaranalytics.com/todays_games.csv';
-
-  document.getElementById('games-sort').addEventListener('change', event => {
-    const [column, direction] = event.target.value.split(':');
-    document.getElementById('gamesTable')._sortedCol = null;
-    sortGamesTable(Number(column));
-    if (direction === 'desc') sortGamesTable(Number(column));
+(() => {
+  const grid = document.getElementById('games-grid');
+  const status = document.getElementById('games-status');
+  const search = document.getElementById('games-search');
+  const sort = document.getElementById('games-sort');
+  const template = document.getElementById('game-card');
+  const dateFormat = new Intl.DateTimeFormat('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
   });
+  const easternDateFormat = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/New_York',
+  });
+  const zoneOffsets = {
+    ET: 0, EST: 0, EDT: 0, CT: 1, CST: 1, CDT: 1,
+    MT: 2, MST: 2, MDT: 2, PT: 3, PST: 3, PDT: 3,
+  };
+  let games = [];
 
-  fetch(`${gamesUrl}?t=${Date.now()}`, { cache: 'no-store' })
-    .then(r => r.text())
-    .then(text => {
-      const tbody = document.getElementById('gamesBody');
-      const thead = document.getElementById('gamesHeader');
+  function parseSchedule(text) {
+    const delimiter = text.split(/\r?\n/, 1)[0].includes('\t') ? '\t' : ',';
+    const rows = [];
+    let row = [];
+    let field = '';
+    let quoted = false;
 
-      const delimiter = text.includes('\t') ? '\t' : ',';
-      const rows = text.trim().split('\n').map(r => r.split(delimiter).map(c => c.trim()));
-      const header = rows[0];
-      const dataRows = rows.slice(1);
-
-      const col = name => header.findIndex(h => h.toLowerCase() === name.toLowerCase());
-
-      const idxHome    = col('home_team');
-      const idxAway    = col('away_team');
-      const idxNeutral = col('is_neutral');
-      const idxTime    = col('game_time');
-      const idxTV      = col('tv_network');
-      const idxSpread  = col('home_team_spread_display');
-      const idxHomeWP  = col('home_team_wp');
-      const idxAwayWP  = col('away_team_wp');
-      const idxDate    = col('date');
-
-      thead.innerHTML = '';
-      ['Game', 'Time (ET)', 'TV', 'WebStar Spread', 'Away WP%', 'Home WP%'].forEach((label, i) => {
-        const th = document.createElement('th');
-        th.textContent = label;
-        th.addEventListener('click', () => sortGamesTable(i));
-        thead.appendChild(th);
-      });
-
-      tbody.innerHTML = '';
-
-      const todayInEasternTime = easternDateKey(new Date());
-      const todaysGameRows = idxDate === -1
-        ? []
-        : dataRows.filter(row => dateValueToEasternDateKey(row[idxDate]) === todayInEasternTime);
-
-      if (todaysGameRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6">No games today.</td></tr>';
-        return;
-      }
-
-      // Build row data objects so we can sort and re-render
-      const gameRows = todaysGameRows.map(row => {
-        const homeTeam  = row[idxHome]   || '—';
-        const awayTeam  = row[idxAway]   || '—';
-        const isNeutral = (row[idxNeutral] || '').toLowerCase() === 'true' || row[idxNeutral] === '1';
-        const gameTime  = row[idxTime]   || '';
-        const tv        = row[idxTV]     || '—';
-        const spreadRaw = row[idxSpread] ? row[idxSpread].trim() : null;
-        const homeWPRaw = row[idxHomeWP] ? parseFloat(row[idxHomeWP]) : null;
-        const awayWPRaw = row[idxAwayWP] ? parseFloat(row[idxAwayWP]) : null;
-
-        // Convert game time to Eastern Time
-        const { displayTime, sortMinutes } = convertToET(gameTime);
-
-        // Determine spread display (PK for 0)
-        let spreadText = '—';
-        if (spreadRaw !== null) {
-          const spreadNum = parseFloat(spreadRaw);
-          if (!isNaN(spreadNum) && spreadNum === 0) {
-            spreadText = 'PK';
-          } else {
-            spreadText = spreadRaw;
-          }
+    text = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (char === '"') {
+        if (quoted && text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          quoted = !quoted;
         }
-
-        return { homeTeam, awayTeam, isNeutral, displayTime, sortMinutes, tv, spreadText, homeWP: homeWPRaw, awayWP: awayWPRaw };
-      });
-
-      // Sort by time (earliest first) by default
-      gameRows.sort((a, b) => a.sortMinutes - b.sortMinutes);
-
-      renderGameRows(gameRows, tbody);
-
-      // Attach sorting to the games table
-      const gamesTable = document.getElementById('gamesTable');
-      gamesTable._gameRows = gameRows;
-      gamesTable._sortedCol = null;
-    })
-    .catch(err => {
-      document.getElementById('gamesBody').innerHTML = '<tr><td colspan="6">Could not load games.</td></tr>';
-      console.error('Error fetching games CSV:', err);
-    });
-
-  function renderGameRows(gameRows, tbody) {
-    tbody.innerHTML = '';
-    gameRows.forEach(g => {
-      const tr = document.createElement('tr');
-
-      // Game (away vs. home)
-      const tdGame = document.createElement('td');
-      tdGame.textContent = `${g.awayTeam} vs. ${g.homeTeam}`;
-      if (g.isNeutral) tdGame.style.fontStyle = 'italic';
-      tr.appendChild(tdGame);
-
-      // Time (ET)
-      const tdTime = document.createElement('td');
-      tdTime.textContent = g.displayTime || '—';
-      tr.appendChild(tdTime);
-
-      // TV
-      const tdTV = document.createElement('td');
-      tdTV.textContent = g.tv;
-      tr.appendChild(tdTV);
-
-      // Spread
-      const tdSpread = document.createElement('td');
-      tdSpread.textContent = g.spreadText;
-      tr.appendChild(tdSpread);
-
-      // Away WP%
-      const tdAwayWP = document.createElement('td');
-      if (g.awayWP !== null) {
-        tdAwayWP.textContent = g.awayWP.toFixed(1) + '%';
-        tdAwayWP.className = g.awayWP >= 50 ? 'wp-high' : 'wp-low';
+      } else if (!quoted && char === delimiter) {
+        row.push(field.trim());
+        field = '';
+      } else if (!quoted && (char === '\r' || char === '\n')) {
+        if (char === '\r' && text[i + 1] === '\n') i++;
+        row.push(field.trim());
+        rows.push(row);
+        row = [];
+        field = '';
       } else {
-        tdAwayWP.textContent = '—';
+        field += char;
       }
-      tr.appendChild(tdAwayWP);
+    }
+    if (quoted) throw new Error('Unclosed schedule field');
+    if (field || row.length) rows.push([...row, field.trim()]);
 
-      // Home WP%
-      const tdHomeWP = document.createElement('td');
-      if (g.homeWP !== null) {
-        tdHomeWP.textContent = g.homeWP.toFixed(1) + '%';
-        tdHomeWP.className = g.homeWP >= 50 ? 'wp-high' : 'wp-low';
-      } else {
-        tdHomeWP.textContent = '—';
-      }
-      tr.appendChild(tdHomeWP);
-
-      // Labels keep every value understandable when rows become mobile cards.
-      const labels = ['Game', 'Time (ET)', 'TV', 'WebStar Spread', 'Away WP%', 'Home WP%'];
-      Array.from(tr.cells).forEach((cell, index) => {
-        cell.dataset.label = labels[index];
-      });
-
-      tbody.appendChild(tr);
-    });
+    const headers = (rows.shift() || []).map(header => header.toLowerCase());
+    if (!headers.includes('home_team') || !headers.includes('away_team')) {
+      throw new Error('Unexpected schedule columns');
+    }
+    return rows.filter(cells => cells.some(Boolean)).map(cells =>
+      Object.fromEntries(headers.map((header, i) => [header, cells[i] ?? ''])));
   }
 
-  function sortGamesTable(colIndex) {
-    const gamesTable = document.getElementById('gamesTable');
-    const gameRows = gamesTable._gameRows;
-    if (!gameRows) return;
+  function scheduleDate(value) {
+    if (!value) return '';
 
-    const tbody = document.getElementById('gamesBody');
-    const colKeys = ['awayTeam', 'sortMinutes', 'tv', 'spreadText', 'awayWP', 'homeWP'];
-    const key = colKeys[colIndex];
-
-    const isNumericKey = ['sortMinutes', 'awayWP', 'homeWP'].includes(key);
-
-    gameRows.sort((a, b) => {
-      const aVal = a[key] ?? (isNumericKey ? Infinity : '');
-      const bVal = b[key] ?? (isNumericKey ? Infinity : '');
-      if (isNumericKey) return aVal - bVal;
-      return String(aVal).localeCompare(String(bVal));
-    });
-
-    if (gamesTable._sortedCol === colIndex) {
-      gameRows.reverse();
-      gamesTable._sortedCol = null;
-    } else {
-      gamesTable._sortedCol = colIndex;
+    // The publisher writes the Eastern calendar date at the start of its timestamp.
+    const isoDate = value.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+    if (isoDate) {
+      const date = new Date(isoDate);
+      return Number.isFinite(+date) && date.toISOString().startsWith(isoDate) ? isoDate : '';
     }
 
-    renderGameRows(gameRows, tbody);
+    const parsed = new Date(value);
+    if (!Number.isFinite(+parsed)) return '';
+    const parts = Object.fromEntries(easternDateFormat.formatToParts(parsed)
+      .map(part => [part.type, part.value]));
+    return [parts.year, parts.month, parts.day].join('-');
   }
 
-  /**
-   * Convert a time string to Eastern Time.
-   */
-  function convertToET(timeStr) {
-    if (!timeStr || timeStr === '—') return { displayTime: timeStr, sortMinutes: Infinity };
+  function convertToET(value) {
+    if (!value || value === '—' || value.toUpperCase() === 'TBD') {
+      return { displayTime: 'Tipoff TBD', sortMinutes: null };
+    }
 
-    const tzOffsets = {
-      'ET': 0, 'EST': 0, 'EDT': 0,
-      'CT': 1, 'CST': 1, 'CDT': 1,
-      'MT': 2, 'MST': 2, 'MDT': 2,
-      'PT': 3, 'PST': 3, 'PDT': 3,
+    const match = value.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?\s*([A-Z]{2,3})?$/i);
+    if (!match) return { displayTime: value, sortMinutes: null };
+
+    const [, hour, minute, meridiem, zone = 'ET'] = match;
+    const hours = meridiem
+      ? Number(hour) % 12 + (meridiem.toUpperCase() === 'PM' ? 12 : 0)
+      : Number(hour);
+    const minutes = Number(minute);
+    const offset = zoneOffsets[zone.toUpperCase()] ?? 0;
+    const sortMinutes = (hours * 60 + minutes + offset * 60) % 1440;
+    const easternHour = Math.floor(sortMinutes / 60);
+    const period = easternHour < 12 ? 'AM' : 'PM';
+    const displayTime = [easternHour % 12 || 12, minute].join(':') + ' ' + period + ' ET';
+    return { displayTime, sortMinutes };
+  }
+
+  function readNumber(value) {
+    if (!value) return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  function toGame(row) {
+    const homeTeam = row.home_team || 'TBD';
+    const spreadDisplay = row.home_team_spread_display;
+    const spread = readNumber(row.home_team_spread)
+      ?? readNumber(spreadDisplay?.match(/(?:^|\s)([+-]?\d+(?:\.\d+)?)$/)?.[1]);
+    const spreadText = spread === 0 || /^PK$/i.test(spreadDisplay) ? 'PK'
+      : spreadDisplay || (spread === null ? '—' : homeTeam + ' ' + (spread > 0 ? '+' : '') + spread);
+
+    return {
+      homeTeam,
+      awayTeam: row.away_team || 'TBD',
+      isNeutral: /^(true|1)$/i.test(row.is_neutral),
+      tv: row.tv_network || null,
+      spread,
+      spreadText,
+      homeWP: readNumber(row.home_team_wp),
+      awayWP: readNumber(row.away_team_wp),
+      ...convertToET(row.game_time),
     };
-
-    const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?\s*([A-Z]{2,3})?$/i);
-    if (!match) return { displayTime: timeStr, sortMinutes: Infinity };
-
-    let hours = parseInt(match[1], 10);
-    const minutes = parseInt(match[2], 10);
-    const ampm = match[3] ? match[3].toUpperCase() : null;
-    const tz = match[4] ? match[4].toUpperCase() : 'ET';
-
-    if (ampm === 'PM' && hours !== 12) hours += 12;
-    if (ampm === 'AM' && hours === 12) hours = 0;
-
-    const offset = tzOffsets[tz] !== undefined ? tzOffsets[tz] : 0;
-    let totalMinutes = hours * 60 + minutes + offset * 60;
-
-    totalMinutes = ((totalMinutes % 1440) + 1440) % 1440;
-
-    const etHours24 = Math.floor(totalMinutes / 60);
-    const etMinutes = totalMinutes % 60;
-
-    let displayHours = etHours24 % 12;
-    if (displayHours === 0) displayHours = 12;
-    const displayAmPm = etHours24 >= 12 ? 'PM' : 'AM';
-    const displayTime = `${displayHours}:${String(etMinutes).padStart(2, '0')} ${displayAmPm} ET`;
-
-    return { displayTime, sortMinutes: totalMinutes };
   }
 
-  function easternDateKey(date) {
-    const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/New_York',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(date);
-    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
-    return `${values.year}-${values.month}-${values.day}`;
+  function fillTeam(team, name, probability) {
+    team.querySelector('strong').textContent = name;
+    const value = team.querySelector('dd');
+    value.textContent = probability === null ? '—' : probability.toFixed(1) + '%';
+    value.setAttribute('aria-label', probability === null
+      ? 'Win probability unavailable'
+      : value.textContent + ' win probability');
+    value.classList.toggle('wp-high', probability > 50);
   }
 
-  function dateValueToEasternDateKey(value) {
-    const dateValue = (value || '').trim();
-    const calendarDate = dateValue.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (calendarDate) return `${calendarDate[1]}-${calendarDate[2]}-${calendarDate[3]}`;
-
-    const parsedDate = new Date(dateValue);
-    return isNaN(parsedDate) ? '' : easternDateKey(parsedDate);
+  function gameCard(game) {
+    const card = template.content.cloneNode(true);
+    card.querySelector('article').setAttribute('aria-label', game.awayTeam + ' vs. ' + game.homeTeam);
+    card.querySelector('.game-time').textContent = game.displayTime;
+    card.querySelector('.game-tv').textContent = game.tv || 'TV TBD';
+    card.querySelector('.game-spread strong').textContent = game.spreadText;
+    card.querySelector('.game-neutral').hidden = !game.isNeutral;
+    fillTeam(card.querySelector('.game-away'), game.awayTeam, game.awayWP);
+    fillTeam(card.querySelector('.game-home'), game.homeTeam, game.homeWP);
+    return card;
   }
 
+  function renderGames() {
+    const query = search.value.trim().toLowerCase();
+    const [key, direction] = sort.value.split(':');
+    const matching = games.filter(game =>
+      [game.awayTeam, game.homeTeam].some(team => team.toLowerCase().includes(query)));
+
+    matching.sort((a, b) => {
+      const left = a[key];
+      const right = b[key];
+      if (left === null) return right === null ? 0 : 1;
+      if (right === null) return -1;
+      const order = typeof left === 'string' ? left.localeCompare(right) : left - right;
+      return direction === 'desc' ? -order : order;
+    });
+
+    const count = matching.length;
+    if (!games.length) {
+      status.textContent = 'No games on the published schedule.';
+    } else if (!count) {
+      status.textContent = 'No games match your search.';
+    } else {
+      const total = count === games.length ? String(count) : count + ' of ' + games.length;
+      const noun = games.length === 1 ? 'game' : 'games';
+      status.textContent = total + ' ' + noun + ' · All times Eastern';
+    }
+    grid.replaceChildren(...matching.map(gameCard));
+  }
+
+  async function loadSchedule() {
+    try {
+      const response = await fetch('/todays_games.csv?t=' + Date.now(), { cache: 'no-store' });
+      if (!response.ok) throw new Error('Schedule request failed (' + response.status + ')');
+      const rows = parseSchedule(await response.text());
+      const dates = rows.map(row => scheduleDate(row.date));
+      const latest = dates.reduce((date, candidate) => candidate > date ? candidate : date, '');
+
+      // Keep the last published slate visible until the daily pipeline replaces it.
+      games = rows.filter((row, i) => dates[i] === latest).map(toGame);
+      if (latest) document.getElementById('games-date').textContent = dateFormat.format(new Date(latest));
+      document.getElementById('games-controls').hidden = games.length === 0;
+      renderGames();
+    } catch (error) {
+      status.textContent = 'Could not load the schedule. Refresh to try again.';
+      console.error('Error fetching games CSV:', error);
+    }
+  }
+
+  search.addEventListener('input', renderGames);
+  sort.addEventListener('change', renderGames);
+  loadSchedule();
+})();

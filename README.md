@@ -160,6 +160,55 @@ This helper only builds and publishes the image. Its default tag uses the Git sh
 
 You do not need to run this separately before `deploy_to_fargate.ps1`; that script already calls the image-push helper. Docker must be running for the standalone helper.
 
+## Model performance dashboard
+
+`app/performance.html` evaluates the pregame predictions in `/archived_results.csv`
+on the same origin as the website. The Performance link is available on the rankings
+and games pages. No pipeline change or frontend build is required; publish the new
+HTML, CSS, and JavaScript files with the other files in `app/`.
+
+The dashboard includes winner accuracy, margin MAE/RMSE, home-margin bias, Brier
+score, daily trends, probability calibration, and a paginated prediction audit.
+Season, date, venue, and team filters apply to all views. It defaults to the latest
+season present in the archive and shows archive coverage explicitly. Refresh data
+reloads the archive without a browser cache. Invalid records and duplicate game/date
+pairs are excluded, and exactly 50% predictions are excluded from directional picks.
+The metric definitions and archive limitations are also explained on the page.
+
+The closing-spread benchmark retains CBBpy's `home_point_spread` when archiving
+final results, as `closing_home_spread` with `closing_spread_source`. It requires
+no additional paid odds API. CBBpy / ESPN does not expose a bookmaker or closing
+timestamp, so the dashboard does **not** label these as verified FanDuel lines.
+The paired model/market MAEs use exactly the same games. ATS compares the side
+implied by the model–market difference with the final margin at the market line;
+pushes and equal-line passes are shown separately and excluded from win rate.
+Missing lines stay missing. This is a retrospective comparison, not betting ROI.
+
+Existing archive rows can be enriched without rerunning the model or replacing
+original predictions and scores:
+
+```powershell
+python scripts/backfill_closing_spreads.py --since 2026-07-01 --limit 100
+python scripts/backfill_closing_spreads.py --since 2026-07-01 --limit 100 --apply
+```
+
+The first command previews enrichment without S3 writes. `--apply` saves the
+original object under `backups/archived_results/` and uses an ETag conditional
+write to avoid overwriting an archive updated during scraping. Reruns skip rows
+that already have a closing spread. Deploy the Python container separately to
+retain closing spreads on future daily runs.
+
+Run the calculation checks with Node.js (no dependencies to install):
+
+```powershell
+node --test tests/performance.test.cjs
+python -m pytest tests/test_closing_spreads.py
+```
+
+For a local HTTP preview, serve the repository root and route
+`/archived_results.csv` to the local `data/archived_results.csv` snapshot. Production
+reads the existing bucket-root archive; local snapshots are not uploaded by this change.
+
 ## Deploy the website
 
 Frontend publishing is separate from deploying the Python container. Upload the HTML, JavaScript, and CSS under the bucket's `app/` prefix, matching the pages' `<base href="/app/">`, then invalidate CloudFront:

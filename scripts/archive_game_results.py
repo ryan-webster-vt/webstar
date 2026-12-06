@@ -1,4 +1,5 @@
 import io
+import math
 import os
 
 import boto3
@@ -10,6 +11,38 @@ s3 = None
 
 def get_bucket_name():
     return os.getenv("WEBSTAR_S3_BUCKET", "webstar-bucket")
+
+
+def closing_spread(value):
+    """Parse CBBpy's signed home spread, preserving pick'em and missing lines."""
+    if isinstance(value, str):
+        value = value.strip().replace("−", "-")
+        if value.lower() in {"pk", "pick", "pick'em", "pickem"}:
+            return 0.0
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return float("nan")
+    return parsed if math.isfinite(parsed) else float("nan")
+
+
+def result_columns(games):
+    """Keep the source spread alongside final scores without changing model predictions.
+
+    CBBpy does not expose a sportsbook or a closing timestamp. Its postgame
+    home_point_spread is a closing-line benchmark, not a verified FanDuel quote.
+    """
+    results = games[['game_id', 'home_score', 'away_score', 'game_day']].copy()
+    values = games.get('home_point_spread', pd.Series(index=games.index, dtype=object))
+    results['closing_home_spread'] = values.map(closing_spread)
+    if 'game_status' in games:
+        final = games['game_status'].fillna('').str.lower().str.startswith('final')
+        results.loc[~final, 'closing_home_spread'] = float('nan')
+    results['closing_spread_source'] = results['closing_home_spread'].map(
+        lambda value: 'CBBpy / ESPN (sportsbook unverified)' if pd.notna(value) else ''
+    )
+    return results
+
 
 def main():
     global s3
@@ -39,7 +72,7 @@ def main():
             "Could not retrieve every scheduled game result; leaving the schedule in place for retry."
         )
 
-    results = pd.concat(results, ignore_index=True)[['game_id', 'home_score', 'away_score', 'game_day']]
+    results = result_columns(pd.concat(results, ignore_index=True))
 
     if results[['home_score', 'away_score']].isna().any().any():
         raise RuntimeError("One or more scheduled games do not yet have final scores.")
