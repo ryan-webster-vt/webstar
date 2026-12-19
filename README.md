@@ -175,10 +175,11 @@ reloads the archive without a browser cache. Invalid records and duplicate game/
 pairs are excluded, and exactly 50% predictions are excluded from directional picks.
 The metric definitions and archive limitations are also explained on the page.
 
-The closing-spread benchmark retains CBBpy's `home_point_spread` when archiving
-final results, as `closing_home_spread` with `closing_spread_source`. It requires
-no additional paid odds API. CBBpy / ESPN does not expose a bookmaker or closing
-timestamp, so the dashboard does **not** label these as verified FanDuel lines.
+The closing-spread benchmark reads ESPN's signed `pointSpread` closing lines
+from the same game summary CBBpy uses for final scores. It stores the spread as
+`closing_home_spread` with `closing_spread_source` and requires no paid odds API.
+Final scores and lines are aligned to the designated home and away teams in the
+saved prediction, even if ESPN switches the designations at a neutral site.
 The paired model/market MAEs use exactly the same games. ATS compares the side
 implied by the model–market difference with the final margin at the market line;
 pushes and equal-line passes are shown separately and excluded from win rate.
@@ -194,9 +195,14 @@ python scripts/backfill_closing_spreads.py --since 2026-07-01 --limit 100 --appl
 
 The first command previews enrichment without S3 writes. `--apply` saves the
 original object under `backups/archived_results/` and uses an ETag conditional
-write to avoid overwriting an archive updated during scraping. Reruns skip rows
-that already have a closing spread. Deploy the Python container separately to
-retain closing spreads on future daily runs.
+write to avoid overwriting an archive updated during scraping. Regular backfills
+skip rows that already have a closing spread. Use `--repair` to recheck final
+scores and existing CBBpy lines and recalculate errors for corrected scores.
+Use `--repair-spreads` to refresh legacy CBBpy quotes from ESPN's explicit closing
+lines while preserving archived scores. Rows remain marked as legacy when ESPN
+has no explicit close available.
+For example, preview a repair for the November 8 Houston–California game with
+`python -m scripts.backfill_closing_spreads --since 2026-11-08 --repair --game-id 401918053`.
 
 Run the calculation checks with Node.js (no dependencies to install):
 
@@ -220,6 +226,12 @@ aws cloudfront create-invalidation --distribution-id E22CFGIVNCRQDG --paths "/*"
 ```
 
 CloudFront serves `app/index.html` at the site root. The pages fetch `/current_rankings.csv` and `/todays_games.csv` from the public domain. Existing favicons and manifest files are referenced under `/website-assets/` and are not managed by the commands above. There is no frontend build step.
+
+Today's Games matches a conference when either team belongs to it. The same lookup supplies team logos from ESPN's standings feed. Refresh it when rolling over to a new season, then publish it with the other files under `app/`.
+
+```powershell
+python -m scripts.update_team_conferences 2027
+```
 
 The sync commands omit `--delete`, preserving other bucket objects. For another environment, update the bucket, distribution, and the hardcoded CSV URLs in `app/rankings.js` and `app/games.js`.
 

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/app/">
+  <title>Matchup | WebStar Analytics</title>
+  <script>
+    (function () {
+      let stored = null;
+      try { stored = localStorage.getItem('theme'); } catch (e) {}
+      if (stored === 'dark' || (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="matchup.css?v=20261206-matchup">
+  <link rel="icon" type="image/png" href="/website-assets/favicon-32x32.png">
+</head>
+<body>
+<header class="site-header">
+  <h1>WebStar Analytics</h1>
+  <nav aria-label="Main navigation">
+    <a href="index.html">Rankings</a>
+    <a href="games.html?v=20261110-performance">Today's Games</a>
+    <a href="matchup.html" aria-current="page">Matchup</a>
+    <a href="performance.html">Performance</a>
+  </nav>
+  <button id="theme-toggle" type="button"></button>
+</header>
+<main class="matchup-page">
+  <h2>Hypothetical Matchup</h2>
+  <p id="matchup-ratings-date" role="status">Loading WebStar ratings…</p>
+  <div class="matchup-controls">
+    <label for="matchup-first">First team
+      <select id="matchup-first" disabled></select>
+    </label>
+    <label for="matchup-second">Second team
+      <select id="matchup-second" disabled></select>
+    </label>
+    <label for="matchup-venue">Venue
+      <select id="matchup-venue" disabled>
+        <option value="neutral">Neutral court</option>
+        <option value="first">First team at home</option>
+        <option value="second">Second team at home</option>
+      </select>
+    </label>
+  </div>
+  <p id="matchup-status" role="status"></p>
+  <section class="matchup-result" id="matchup-result" aria-label="WebStar projection" aria-live="polite" aria-atomic="true" hidden>
+    <div class="matchup-spread">
+      <h3>WebStar spread</h3>
+      <p id="matchup-spread"></p>
+    </div>
+    <div class="matchup-probabilities">
+      <h3>Win probability</h3>
+      <div class="matchup-bar" aria-hidden="true"><span id="matchup-share"></span></div>
+      <dl>
+        <div><dt id="matchup-first-name"></dt><dd id="matchup-first-win"></dd></div>
+        <div><dt id="matchup-second-name"></dt><dd id="matchup-second-win"></dd></div>
+      </dl>
+    </div>
+  </section>
+</main>
+<script src="theme.js"></script>
+<script type="module" src="matchup.js?v=20261206-matchup"></script>
+</body>
+</html>

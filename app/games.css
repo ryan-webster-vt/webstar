@@ -24,7 +24,7 @@
 
 .games-controls {
   display: grid;
-  grid-template-columns: minmax(0, 170px) minmax(0, 220px);
+  grid-template-columns: minmax(0, 170px) minmax(0, 220px) minmax(0, 220px);
   gap: 12px;
 }
 
@@ -52,6 +52,7 @@
 }
 
 .games-controls input::placeholder { color: var(--muted); opacity: 1; }
+.games-controls select:disabled { color: var(--muted); }
 
 .games-grid {
   display: grid;
@@ -103,18 +104,52 @@
   gap: 10px;
 }
 
+.game-team dt { display: flex; align-items: center; gap: 8px; }
+.game-team dt span { min-width: 0; }
 .game-team dt strong { display: block; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
 .game-team dt small { display: block; margin-top: 1px; color: var(--muted); font-size: .75rem; }
 .game-team dd { margin: 0; font-size: .9rem; font-variant-numeric: tabular-nums; }
 
+.game-rank {
+  display: inline-block;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--th-bg);
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-logo {
+  box-sizing: border-box;
+  flex: none;
+  padding: 2px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+html.dark .game-logo-light { background: #fff; }
+
 .game-spread {
   margin-top: auto;
+  align-items: center;
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: .8rem;
 }
 
 .game-spread strong { margin-left: 6px; color: var(--text); font-weight: 600; }
+.game-espn {
+  margin-left: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+.game-espn:hover { background: var(--th-bg); }
+.game-espn img { display: block; }
+html.dark .game-espn img { filter: brightness(0) invert(1); }
 
 @media (max-width: 970px) {
   .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -123,5 +158,6 @@
 @media (max-width: 650px) {
   .games-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .games-controls { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .games-controls label:first-child { grid-column: 1 / -1; }
   .games-controls :is(input, select) { font-size: 1rem; }
 }

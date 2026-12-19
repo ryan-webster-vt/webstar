@@ -1,0 +1,105 @@
+.matchup-page {
+  max-width: 880px;
+  padding-top: 12px;
+}
+
+.matchup-page h2 {
+  margin: 8px 0;
+  font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+  letter-spacing: -.035em;
+}
+
+#matchup-ratings-date, #matchup-status {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: .88rem;
+}
+
+#matchup-status:empty { margin: 0; }
+
+.matchup-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.matchup-controls label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.matchup-controls select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: .95rem;
+}
+
+.matchup-result {
+  --first-team: #245fc4;
+  --second-team: #ad4e00;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+html.dark .matchup-result {
+  --first-team: #8ab4ff;
+  --second-team: #ffbd78;
+}
+
+.matchup-result[hidden] { display: none; }
+.matchup-result h3 { margin: 0 0 10px; font-size: .9rem; font-weight: 600; }
+.matchup-spread, .matchup-probabilities { min-width: 0; padding: 16px; }
+.matchup-spread { border-right: 1px solid var(--border); }
+
+#matchup-spread {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.matchup-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--second-team);
+}
+
+.matchup-bar span {
+  display: block;
+  height: 100%;
+  background: var(--first-team);
+}
+
+.matchup-probabilities dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+}
+
+.matchup-probabilities dt { color: var(--first-team); font-size: .9rem; overflow-wrap: anywhere; }
+.matchup-probabilities dl div:last-child { text-align: right; }
+.matchup-probabilities dl div:last-child dt { color: var(--second-team); }
+.matchup-probabilities dd { margin: 3px 0 0; font-size: 1.15rem; font-weight: 700; }
+#matchup-spread, .matchup-probabilities dd { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 600px) {
+  .matchup-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .matchup-controls label:last-child { grid-column: 1 / -1; }
+  .matchup-result { grid-template-columns: minmax(0, 1fr); }
+  .matchup-spread { border-right: 0; border-bottom: 1px solid var(--border); }
+}
