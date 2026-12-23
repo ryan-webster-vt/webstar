@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WJVLD2QP"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base href="/app/">
@@ -16,8 +22,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="games.css?v=20261205-espn-logo">
+  <link rel="stylesheet" href="styles.css?v=team-link-style">
+  <link rel="stylesheet" href="games.css?v=team-records">
   <link rel="apple-touch-icon" sizes="180x180" href="/website-assets/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/website-assets/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/website-assets/favicon-16x16.png">
@@ -83,11 +89,11 @@
     </div>
     <dl class="game-teams">
       <div class="game-team game-away">
-        <dt><span><strong></strong><small>Away</small></span></dt>
+        <dt><strong></strong></dt>
         <dd></dd>
       </div>
       <div class="game-team game-home">
-        <dt><span><strong></strong><small>Home</small></span></dt>
+        <dt><strong></strong></dt>
         <dd></dd>
       </div>
     </dl>
@@ -99,6 +105,6 @@
   </article>
 </template>
 <script src="theme.js"></script>
-<script type="module" src="games.js?v=20261211-average-rank"></script>
+<script type="module" src="games.js?v=team-records"></script>
 </body>
 </html>

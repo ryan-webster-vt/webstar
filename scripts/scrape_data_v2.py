@@ -8,6 +8,11 @@ import boto3
 import cbbpy.mens_scraper as s
 import pandas as pd
 
+try:
+    from runtime_utils import SEASON_END_YEAR
+except ModuleNotFoundError:
+    from scripts.runtime_utils import SEASON_END_YEAR
+
 
 def retrieve_game(game_id: int):
     """
@@ -110,8 +115,8 @@ def main():
     bucket = os.getenv("WEBSTAR_S3_BUCKET", "webstar-bucket")
     s3 = boto3.client('s3')
 
-    year = 2027
-    obj = s3.get_object(Bucket=bucket, Key=f'master_df_{year}.csv')
+    master_key = f'master_df_{SEASON_END_YEAR}.csv'
+    obj = s3.get_object(Bucket=bucket, Key=master_key)
     prev_master_df = pd.read_csv(io.BytesIO(obj['Body'].read()))
 
     # Scrape/clean data
@@ -137,7 +142,7 @@ def main():
     master_df.to_csv(csv_buffer, index=False)
     s3.put_object(
         Bucket=bucket,
-        Key=f'master_df_{year}.csv',
+        Key=master_key,
         Body=csv_buffer.getvalue()
     )
 

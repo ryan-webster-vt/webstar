@@ -2,7 +2,7 @@
 
 **Live site:** [webstaranalytics.com](https://www.webstaranalytics.com/)
 
-WebStar Analytics produces daily NCAA Division I men's basketball rankings, point spreads, and win probabilities. A Bayesian hierarchical model estimates offensive and defensive efficiencies while accounting for opponent quality and home court advantage. A static website displays rankings, changes from the previous ranking date, and today's matchups.
+WebStar Analytics produces daily NCAA Division I men's basketball rankings, point spreads, and win probabilities. A Bayesian hierarchical model estimates offensive and defensive efficiencies while accounting for opponent quality and home court advantage. A static website displays rankings, changes from the previous ranking date, today's matchups, and team schedules.
 
 <img src="https://github.com/user-attachments/assets/a3b75fc8-af8a-45a8-a4d0-6ceb4a39dbb7" width="300" />
 <img src="https://github.com/user-attachments/assets/47f7b754-e8fc-404a-b870-f2c615cf6f9c" width="400" />
@@ -53,7 +53,8 @@ The container runs `python daily_pipeline.py` from `/app/scripts`, with `WEBSTAR
 2. **Scrape boxscores** (`scrape_data_v2.py`): retrieve yesterday's games using `America/New_York` dates, normalize team names, and append team-game rows to the season master data. Deduplication uses `game_id`, `team`, and `opp_team`.
 3. **Fit rankings** (`execute_mcmc.py`): refit the full season's PyMC model using master data and preseason priors. Update rankings history, keeping the latest result for each team and date. This step can take minutes.
 4. **Generate matchups** (`scrape_todays_games.py`): use today's rankings to calculate spreads and win probabilities. Write a header-only schedule when there are no games.
-5. **Refresh the cache**: request a `/*` CloudFront invalidation when `CF_DIST_ID` is set. Invalidation completion is asynchronous.
+5. **Publish team sheets** (`publish_team_sheets.py`): combine season results, saved predictions, and ESPN's upcoming schedule in `team_sheets.json`.
+6. **Refresh the cache**: request a `/*` CloudFront invalidation when `CF_DIST_ID` is set. Invalidation completion is asynchronous. If team sheet publication fails, the pipeline still requests the invalidation for the already updated rankings and games.
 
 A propagated exception stops subsequent steps and causes the container to fail. Writes from earlier steps remain in S3; a run is not a transaction across all files.
 
@@ -68,12 +69,21 @@ S3 is the runtime source of truth. These objects live at the bucket root:
 | `current_rankings.csv` | Rankings history; the website shows the latest ranking date |
 | `todays_games.csv` | Daily matchups and predictions; input to the next archive step |
 | `archived_results.csv` | Historical predictions, scores, and prediction errors |
+| `team_sheets.json` | Season schedule, final scores, archived forecasts, and upcoming projections |
 
 The scripts expect their input objects to exist with appropriate schemas; they do not bootstrap an empty bucket. Local `data/*.csv` files are snapshots or inputs for exploration and are **excluded from the Docker image**. Uploading a local CSV to S3 is a separate data change, not part of container deployment.
 
 `data/ncaa_teams.json` is the canonical team list and **is included in the image**. Team names are normalized with `utils/clean_names.py` before joining team data.
 
-Both `scrape_data_v2.py` and `execute_mcmc.py` currently set `year = 2027` for the 2026–27 season. Update both together, prepare the matching master-data and preseason-prior S3 objects, and deploy a new image when changing seasons.
+The season scraper, rankings model, and team sheets use `SEASON_END_YEAR` in `scripts/runtime_utils.py` (currently `2027` for the 2026–27 season). Update it, prepare the matching master-data and preseason-prior S3 objects, and deploy a new image when changing seasons.
+
+Team names on Rankings and Today's Games link to the current team sheet. Spread,
+win probability, and score are relative to the selected team. Completed games use
+the saved pregame prediction where available. Upcoming games use the published
+game-day forecast or a projection from the latest rankings. Team sheet projections
+count actual results against non-Division I teams and assume a Division I win in
+confirmed upcoming games against those opponents. The website reads
+`/team_sheets.json` after the updated pipeline publishes it.
 
 ## Local development and configuration
 
@@ -245,7 +255,7 @@ There are three separate checks: the scheduled revision, the task execution, and
    aws events list-targets-by-rule --rule daily-pipeline --region us-east-1 --query "Targets[].EcsParameters.TaskDefinitionArn" --output text
    ```
 
-2. **Task execution:** after the scheduled time, open ECS → Clusters → `webstar-analytics` → Tasks. Include stopped tasks, open the newest one, and confirm its task definition revision matches the deployment. Check container exit code `0` and CloudWatch logs for all steps finishing without errors. `Pipeline finished` is logged before the CloudFront request, so also check the subsequent invalidation/skip message and the final task status.
+2. **Task execution:** after the scheduled time, open ECS → Clusters → `webstar-analytics` → Tasks. Include stopped tasks, open the newest one, and confirm its task definition revision matches the deployment. Check container exit code `0` and CloudWatch logs for the steps and CloudFront request finishing without errors.
 
    ```powershell
    aws logs tail /ecs/striking-service-o9shj8 --since 1d --region us-east-1

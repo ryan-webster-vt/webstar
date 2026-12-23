@@ -12,10 +12,10 @@ import pymc as pm
 
 try:
     from rankings_output import build_rankings
-    from runtime_utils import resolve_repo_path
+    from runtime_utils import SEASON_END_YEAR, resolve_repo_path
 except ModuleNotFoundError:
     from scripts.rankings_output import build_rankings
-    from scripts.runtime_utils import resolve_repo_path
+    from scripts.runtime_utils import SEASON_END_YEAR, resolve_repo_path
 
 from utils.clean_names import normalize_team_name
 
@@ -25,7 +25,7 @@ def main():
     bucket = os.getenv("WEBSTAR_S3_BUCKET", "webstar-bucket")
     s3 = boto3.client('s3')
 
-    year = 2027
+    year = SEASON_END_YEAR
     obj_master_df = s3.get_object(Bucket=bucket, Key=f'master_df_{year}.csv')
     df = pd.read_csv(io.BytesIO(obj_master_df['Body'].read()))
 

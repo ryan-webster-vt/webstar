@@ -106,8 +106,14 @@
 
 .game-team dt { display: flex; align-items: center; gap: 8px; }
 .game-team dt span { min-width: 0; }
-.game-team dt strong { display: block; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
-.game-team dt small { display: block; margin-top: 1px; color: var(--muted); font-size: .75rem; }
+.game-team dt strong { min-width: 0; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
+.game-team .game-record {
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .game-team dd { margin: 0; font-size: .9rem; font-variant-numeric: tabular-nums; }
 
 .game-rank {

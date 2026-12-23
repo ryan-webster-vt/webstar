@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+SEASON_END_YEAR = 2027
+
 
 def get_repo_root() -> Path:
     """Return the repository root, allowing an environment override for containers."""

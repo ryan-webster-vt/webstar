@@ -1,3 +1,5 @@
+import { teamSheetLink } from './team-sheet-link.js';
+
 (async () => {
   const { fetchLatestRankings, latestSnapshot, parseCSV } =
     await import('./rankings-data.js?v=20261206-matchup');
@@ -19,6 +21,7 @@
   let teamLogos = {};
   let darkTeamLogos = {};
   let teamRanks = new Map();
+  let teamRecords;
 
   function convertToET(value) {
     if (!value || value === '—' || value.toUpperCase() === 'TBD') {
@@ -83,7 +86,11 @@
 
   function fillTeam(team, name, probability) {
     const label = team.querySelector('strong');
-    label.textContent = name;
+    if (name === 'TBD') {
+      label.textContent = name;
+    } else {
+      label.appendChild(teamSheetLink(name));
+    }
     const rank = teamRanks.get(name);
     if (rank !== undefined) {
       const badge = document.createElement('span');
@@ -91,6 +98,14 @@
       badge.title = 'WebStar rank';
       badge.textContent = '#' + rank;
       label.prepend(badge, ' ');
+    }
+    if (teamRecords && (rank !== undefined || Object.hasOwn(teamConferences, name))) {
+      const record = document.createElement('span');
+      const [wins, losses] = teamRecords.get(name) ?? [0, 0];
+      record.className = 'game-record';
+      record.textContent = '(' + wins + '–' + losses + ')';
+      record.setAttribute('aria-label', wins + ' wins, ' + losses + ' losses');
+      label.append(' ', record);
     }
     if (Object.hasOwn(teamLogos, name)) {
       const logo = document.createElement('img');
@@ -222,6 +237,27 @@
     }
   }
 
+  async function loadTeamRecords() {
+    try {
+      const response = await fetch('/team_sheets.json', { cache: 'no-cache' });
+      if (!response.ok) throw new Error('Team sheet request failed (' + response.status + ')');
+      const snapshot = await response.json();
+      const records = new Map();
+      for (const { home, away, scores } of snapshot.games) {
+        if (!scores) continue;
+        const winner = scores[0] > scores[1] ? home : away;
+        for (const name of [home, away]) {
+          if (!records.has(name)) records.set(name, [0, 0]);
+          records.get(name)[name === winner ? 0 : 1]++;
+        }
+      }
+      teamRecords = records;
+      renderGames();
+    } catch (error) {
+      console.warn('Could not load team records:', error);
+    }
+  }
+
   async function loadSchedule() {
     try {
       const response = await fetch('/todays_games.csv?t=' + Date.now(), { cache: 'no-store' });
@@ -239,6 +275,7 @@
       if (games.length) {
         loadTeamMetadata(snapshot.date);
         loadRankings();
+        loadTeamRecords();
       }
     } catch (error) {
       status.textContent = 'Could not load the schedule. Refresh to try again.';

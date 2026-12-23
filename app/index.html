@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WJVLD2QP"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <base href="/app/">
@@ -16,7 +22,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=conference-tables">
   <link rel="apple-touch-icon" sizes="180x180" href="/website-assets/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/website-assets/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="/website-assets/favicon-16x16.png">
@@ -35,14 +41,23 @@
 </header>
 <main class="rankings-page">
   <p id="last-updated">Last updated: —</p>
-  <p class="mobile-table-hint">Swipe the table to see all stats. Tap a heading to sort.</p>
-  <div class="table-scroll" role="region" aria-label="Team rankings" tabindex="0">
-    <table id="csvTable" aria-label="Team rankings">
+  <label class="rankings-mobile-sort" id="rankings-sort-control" hidden>
+    Sort by <select id="rankings-sort"></select>
+  </label>
+  <div class="table-scroll mobile-stat-scroll" role="region" aria-label="Team rankings" tabindex="0">
+    <table id="csvTable" class="mobile-stat-table" role="table" aria-label="Team rankings">
       <tr><td>Loading…</td></tr>
     </table>
   </div>
+  <section class="conference-section" id="conference-rankings" aria-labelledby="conference-title" hidden>
+    <h2 id="conference-title">Conference rankings</h2>
+    <table class="mobile-stat-table conference-table" aria-labelledby="conference-title">
+      <thead><tr><th scope="col">Rank</th><th scope="col">Conference</th><th scope="col">Avg. total net</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
 </main>
 <script src="theme.js"></script>
-<script src="rankings.js?v=20261123-same-origin"></script>
+<script src="rankings.js?v=conference-tables"></script>
 </body>
 </html>

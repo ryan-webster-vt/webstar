@@ -34,7 +34,7 @@ def save_schedule(schedule) -> None:
 
 def home_team_spread(home, away, neutral) -> float:
     spread = (home - away) * 0.679
-    spread += (~neutral) * 2.9
+    spread += np.logical_not(neutral) * 2.9
     return spread
 
 def home_team_wp(home_spread):

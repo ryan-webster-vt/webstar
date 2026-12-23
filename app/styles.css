@@ -1,3 +1,53 @@
+/* Register the theme colors so the shared palette can interpolate during a switch. */
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --text {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #000000;
+}
+@property --muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #555555;
+}
+@property --border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #c0c0c0;
+}
+@property --th-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f0f0f0;
+}
+@property --th-bg-hover {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d0d0d0;
+}
+@property --positive {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1a7a1a;
+}
+@property --negative {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b30000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    transition-property: --bg, --text, --muted, --border, --th-bg, --th-bg-hover, --positive, --negative;
+    transition-duration: 200ms;
+    transition-timing-function: ease-out;
+  }
+}
+
 :root {
       color-scheme: light;
       --bg: #ffffff;
@@ -103,14 +153,35 @@
     #theme-toggle { position: absolute; top: 16px; right: 16px; }
     main { box-sizing: border-box; width: 100%; margin: 0 auto; padding: 0 16px 32px; }
     .rankings-page { max-width: 880px; }
+    .rankings-page .table-scroll { max-height: none; }
+    @media (min-width: 880px) {
+      .rankings-page .table-scroll { overflow: visible; }
+    }
     #last-updated { margin: 0 0 20px; text-align: center; }
     table { width: 100%; font-size: 0.9rem; }
     th, td { padding: 10px 12px; white-space: nowrap; }
     th { font-weight: 600; }
     td { text-align: right; }
     #csvTable td:nth-child(3) { text-align: left; }
+    .conference-section { margin-top: 26px; }
+    .conference-table { max-width: 550px; }
+    .conference-table th { cursor: default; }
+    .conference-table :is(th, td):first-child { width: 3rem; text-align: center; }
+    .conference-table :is(th, td):nth-child(2) { text-align: left; white-space: normal; }
+    .conference-table :is(th, td):last-child { width: 7rem; text-align: right; }
+    .conference-table td:last-child { font-variant-numeric: tabular-nums; }
+    .conference-table .stat-table-row.conference-current-team > td {
+      background: color-mix(in srgb, var(--text) 12%, var(--bg));
+      font-weight: 700;
+    }
     :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-    .mobile-table-hint { display: none; }
+    .team-sheet-link {
+      color: inherit;
+      text-decoration: none;
+    }
+    .mobile-table-hint, .rankings-mobile-sort, .compact-rank-change, .compact-record-losses {
+      display: none;
+    }
     @media (max-width: 600px) {
       .site-header { display: flex; flex-direction: column; align-items: center; padding: 24px 12px 20px; }
       .site-header h1 { font-size: clamp(1.4rem, 7vw, 1.9rem); }
@@ -122,6 +193,64 @@
       th { min-width: 44px; }
       .mobile-table-hint { display: block; margin: 0 0 12px; text-align: center; color: var(--muted); font-size: 0.8rem; }
       .table-scroll { -webkit-overflow-scrolling: touch; }
-      #csvTable td:nth-child(3), #csvTable th:nth-child(3) { position: sticky; left: 0; background: var(--bg); }
-      #csvTable th:nth-child(3) { background: var(--th-bg); z-index: 2; }
+    }
+    @media (max-width: 760px) {
+      .rankings-mobile-sort:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+        font-size: .9rem;
+      }
+      .rankings-mobile-sort select {
+        min-height: 44px;
+        min-width: 0;
+        flex: 1;
+        padding: 6px 8px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--th-bg);
+        color: var(--text);
+        font: inherit;
+      }
+      .mobile-stat-scroll.table-scroll { max-height: none; overflow: visible; }
+      .mobile-stat-table {
+        table-layout: fixed;
+        border-left: 0;
+        font-size: .8rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .mobile-stat-table :is(th, td) {
+        min-width: 0;
+        padding: 6px 3px;
+        border-right: 0;
+        white-space: normal;
+        vertical-align: middle;
+      }
+      .mobile-stat-table th { box-sizing: border-box; font-size: .7rem; }
+      .mobile-stat-table .stat-table-row:nth-child(even) {
+        background: color-mix(in srgb, var(--th-bg) 45%, var(--bg));
+      }
+      .mobile-stat-table td[data-stat="Team"],
+      .mobile-stat-table td[data-stat="Opponent"] {
+        overflow-wrap: anywhere;
+      }
+      .mobile-stat-table .team-sheet-link {
+        display: flex;
+        align-items: center;
+        min-height: 32px;
+      }
+      #csvTable :is(th, td):nth-child(2),
+      #csvTable :is(th, td):nth-child(5) { display: none; }
+      #csvTable :is(th, td):first-child { text-align: center; }
+      #csvTable th:first-child { width: 2.2rem; }
+      #csvTable th:nth-child(4) { width: 2.35rem; }
+      #csvTable th:nth-child(n+6) { width: 3.05rem; }
+      #csvTable :is(th, td):nth-child(n+4) { text-align: right; }
+      #csvTable th:is(:nth-child(4), :nth-child(6), :nth-child(7)) { font-size: 0; }
+      #csvTable th:nth-child(4)::after { content: "W–L"; font-size: .7rem; }
+      #csvTable th:nth-child(6)::after { content: "Adj O"; font-size: .7rem; }
+      #csvTable th:nth-child(7)::after { content: "Adj D"; font-size: .7rem; }
+      .compact-rank-change { display: block; font-size: .65rem; }
+      .compact-record-losses { display: inline; }
     }

@@ -68,7 +68,13 @@ function calendarDate(value) {
 export function latestSnapshot(rows) {
   const dates = rows.map(row => calendarDate(row.date));
   const date = dates.reduce((latest, candidate) => candidate > latest ? candidate : latest, '');
-  return { date, rows: rows.filter((row, i) => dates[i] === date) };
+  const previousDate = dates.reduce((latest, candidate) =>
+    candidate < date && candidate > latest ? candidate : latest, '');
+  return {
+    date,
+    rows: rows.filter((row, i) => dates[i] === date),
+    previousRows: previousDate ? rows.filter((row, i) => dates[i] === previousDate) : [],
+  };
 }
 
 export async function fetchLatestRankings(columns) {

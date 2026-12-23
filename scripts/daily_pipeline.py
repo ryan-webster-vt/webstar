@@ -10,12 +10,14 @@ from dotenv import load_dotenv
 try:
     from archive_game_results import main as main_archive_game_results
     from execute_mcmc import main as main_execute_mcmc
+    from publish_team_sheets import main as main_publish_team_sheets
     from runtime_utils import resolve_repo_path
     from scrape_data_v2 import main as main_scrape_data
     from scrape_todays_games import main as main_scrape_todays_games
 except ModuleNotFoundError:
     from scripts.archive_game_results import main as main_archive_game_results
     from scripts.execute_mcmc import main as main_execute_mcmc
+    from scripts.publish_team_sheets import main as main_publish_team_sheets
     from scripts.runtime_utils import resolve_repo_path
     from scripts.scrape_data_v2 import main as main_scrape_data
     from scripts.scrape_todays_games import main as main_scrape_todays_games
@@ -60,6 +62,23 @@ def run_step(step_name, func):
     logger.info("Finished step: %s in %.2f seconds", step_name, elapsed)
 
 
+def invalidate_cache():
+    distribution_id = os.getenv("CF_DIST_ID")
+    if not distribution_id:
+        logger.info("CF_DIST_ID not set; skipping CloudFront invalidation")
+        return
+
+    logger.info("Invalidating CloudFront distribution %s", distribution_id)
+    boto3.client("cloudfront").create_invalidation(
+        DistributionId=distribution_id,
+        InvalidationBatch={
+            "Paths": {"Quantity": 1, "Items": ["/*"]},
+            "CallerReference": f"pipeline-{datetime.now(UTC).isoformat()}",
+        },
+    )
+    logger.info("CloudFront invalidation requested")
+
+
 def main():
     # Load configuration before any pipeline step accesses AWS.
     load_dotenv(dotenv_path=resolve_repo_path(".env"))
@@ -70,22 +89,11 @@ def main():
         run_step("execute_mcmc", main_execute_mcmc)
         run_step("scrape_todays_games", main_scrape_todays_games)
 
+        try:
+            run_step("publish_team_sheets", main_publish_team_sheets)
+        finally:
+            invalidate_cache()
         logger.info("Pipeline finished")
-
-        # Invalidate CloudFront cache, allows data to refresh
-        distribution_id = os.getenv("CF_DIST_ID")
-        if distribution_id:
-            logger.info("Invalidating CloudFront distribution %s", distribution_id)
-            boto3.client("cloudfront").create_invalidation(
-                DistributionId=distribution_id,
-                InvalidationBatch={
-                    "Paths": {"Quantity": 1, "Items": ["/*"]},
-                    "CallerReference": f"pipeline-{datetime.now(UTC).isoformat()}",
-                },
-            )
-            logger.info("CloudFront invalidation requested")
-        else:
-            logger.info("CF_DIST_ID not set; skipping CloudFront invalidation")
 
     except Exception:
         logger.exception("Pipeline failed")
